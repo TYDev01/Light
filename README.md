@@ -53,13 +53,14 @@ public-nepa-tracker/
 ├── README.md                 ← you are here
 ├── .env.example              ← the settings the worker and dashboard need
 ├── requirements.txt
-├── schema.sql                ← the database tables
+├── migrations/               ← the database tables, one file per change
 ├── Procfile                  ← how a host runs the worker
 ├── service/
 │   └── install.sh            ← starts everything with the computer (Linux)
 ├── tracker/
 │   ├── nepa_tracker.py       ← checks the plug and logs changes
 │   ├── local_plug.py         ← reads the plug over Wi-Fi
+│   ├── migrate.py            ← applies new migrations
 │   └── alerts.py             ← optional Telegram alerts
 ├── web/                      ← the dashboard + its API (Next.js, TypeScript)
 │   ├── app/api/              ← what the dashboard and widget read
@@ -123,14 +124,13 @@ You now have: `TUYA_ACCESS_ID`, `TUYA_ACCESS_SECRET`, `TUYA_DEVICE_ID`, and your
   ```
    If your Postgres isn't on port 5432, change the port in `DATABASE_URL` (`pg_lsclusters` shows it on
    Debian/Ubuntu).
-3. Install the Python packages and create the tables:
+3. Install the Python packages:
   ```bash
    python3 -m venv .venv
    .venv/bin/pip install -r requirements.txt
-   psql "postgresql://nepa:YOUR_PASSWORD@localhost:5432/nepa" -f schema.sql
   ```
 
-The power log lives in `power_events`, energy readings in `energy_readings` and top-ups in `purchases`. The API only returns top-ups to
+The worker creates the tables by itself when it starts. The power log lives in `power_events`, energy readings in `energy_readings` and top-ups in `purchases`. The API only returns top-ups to
 someone who has the PIN.
 
 ---
@@ -160,7 +160,7 @@ as one that lost power, so either counts as "off".
 the watts at every check and works out the kWh used by whatever is plugged into it. This covers that one
 device, not the whole house. It's an estimate from one reading per check, so a short burst between
 checks can be missed. The same
-readings feed the voltage chart. Upgrading an older copy? Run `schema.sql` again to add the table.
+readings feed the voltage chart.
 
 ---
 
@@ -177,15 +177,22 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:8000**. It updates every 5 seconds. To change the name, location or
+Open **http://localhost:3000**. It updates every 5 seconds. To change the name, location or
 currency, edit `web/lib/config.ts`, then run `npm run build` and start it again.
 
-Working on the dashboard itself? `npm run dev` gives a live preview on http://localhost:3000, and
+Working on the dashboard itself? `npm run dev` gives a live preview on http://localhost:3001, and
 `npm test` and `npm run typecheck` check it.
 
 ---
 
 
+
+## Changing the database
+
+Add a file to `migrations/` with the next number, such as `004_add_notes.sql`, and restart the worker. It runs
+new files in order, once each, and records them in the `schema_migrations` table. If one fails, nothing from
+that file is kept and the worker stops with the error in its log. Don't edit a file that has already run: add
+a new one instead. To apply them without starting the worker: `.venv/bin/python tracker/migrate.py`.
 
 ## Keep it running (Linux)
 
@@ -230,7 +237,7 @@ straight away if your computer and router have backup power.
 1. Install **Scriptable** from the App Store.
 2. New script → paste in `widget/nepa-widget.js` → set `DASHBOARD_URL` in its CONFIG.
   Your phone has to be able to reach that address. On your home Wi-Fi, set `HOST=0.0.0.0` in `.env` and use
-  `http://YOUR-COMPUTER-IP:8000`; anyone on that network can then open the dashboard too.
+  `http://YOUR-COMPUTER-IP:3000`; anyone on that network can then open the dashboard too.
 3. Run once to test. Then long-press your home screen → add a **Scriptable** widget → **Edit Widget** → pick this script.
 4. Tap the widget any time to jump to the full dashboard.
 
@@ -284,7 +291,7 @@ None of this is hard. It's just real. Budget a few minutes a month.
 - **Worker logs** `KeyError: 'result'` → your Tuya IoT Core subscription has lapsed, or the endpoint
 region is wrong. Renew the subscription / check `TUYA_ENDPOINT`.
 - **`Missing required environment variable`** → fill that value in `.env`.
-- **`relation "power_events"` or `"energy_readings" does not exist`** → run `schema.sql` (Step 3).
+- **`relation "power_events"` or `"energy_readings" does not exist`** → start the worker once (Step 4): it creates the tables.
 - **Dashboard says "Couldn't reach the data"** → the server can't reach Postgres. Check `DATABASE_URL` and
 the server's output.
 - **Spend view says "Could not reach the server"** → same check as above.
@@ -312,4 +319,4 @@ the whole thing up end-to-end: the plug, the provisioning, the dashboard, the wi
 
 ---
 
-*Built in Lagos out of pure frustration with the light. If you build your own, tag me — I'd love to see it.*
+*Built in Lagos out of pure frustration with the light. If you build your own, tag me — I'd love to see it.*# Light
