@@ -28,7 +28,8 @@ function Locked({ onUnlock }: { onUnlock: (unlocked: Unlocked) => void }) {
       setPin("");
       input.current?.focus();
     } else {
-      setMessage("Could not reach the server. Try again.");
+      setMessage(result.error === "too_many" ? "Too many wrong tries. Wait 15 minutes."
+        : "Could not reach the server. Try again.");
     }
   }
 

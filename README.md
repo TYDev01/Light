@@ -235,7 +235,7 @@ straight away if your computer and router have backup power.
 ## Step 6 — The iPhone widget (optional)
 
 1. Install **Scriptable** from the App Store.
-2. New script → paste in `widget/nepa-widget.js` → set `DASHBOARD_URL` in its CONFIG.
+2. New script → paste in `widget/nepa-widget.js` → set `DASHBOARD_URL` in its CONFIG. If the dashboard has a password, set `WIDGET_TOKEN` too.
   Your phone has to be able to reach that address. On your home Wi-Fi, set `HOST=0.0.0.0` in `.env` and use
   `http://YOUR-COMPUTER-IP:3000`; anyone on that network can then open the dashboard too.
 3. Run once to test. Then long-press your home screen → add a **Scriptable** widget → **Edit Widget** → pick this script.
@@ -244,6 +244,32 @@ straight away if your computer and router have backup power.
 ---
 
 
+
+## Put it online with Railway (optional)
+
+The worker must stay at home, because it reads the plug over your Wi-Fi. The dashboard and the database can
+live on [Railway](https://railway.com), which charges for what you use after any free credit.
+
+1. Create a project with a **Postgres** service and an empty service called **web**.
+2. On **web**, set these variables:
+
+   | Variable                                         | Value                                      |
+   |--------------------------------------------------|--------------------------------------------|
+   | `DATABASE_URL`                                   | `${{Postgres.DATABASE_URL}}`               |
+   | `HOST`                                           | `0.0.0.0`                                  |
+   | `DASHBOARD_PASSWORD`                             | a long password; you sign in with it       |
+   | `SESSION_SECRET`                                 | a long random value (`openssl rand -hex 32`) |
+   | `WIDGET_TOKEN`                                   | another random value, for the iPhone widget |
+   | `SPEND_PIN`, `TARIFF`, `POLL_INTERVAL`, `VOLT_LOW`, `VOLT_HIGH` | the same as in your `.env`  |
+
+   Without `DASHBOARD_PASSWORD` the online dashboard stays locked. Tuya and Telegram keys aren't needed there.
+3. Upload it: `cd web`, `railway link`, then `railway up --service web`. Repeat `railway up` after each change.
+   Give the service a public domain, and set its health check path to `/login`.
+4. Add a TCP proxy for port 5432 to the Postgres service. In your home `.env`, set `DATABASE_URL` to that public
+   address ending in `?sslmode=require`, then restart the worker. It creates the tables when it starts.
+
+If your home internet drops, the worker can't save. When it returns, on/off changes are filled in from Tuya's log,
+but energy and voltage readings from that time are lost.
 
 ## Make it yours
 

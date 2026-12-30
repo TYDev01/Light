@@ -22,6 +22,12 @@ function number(key: string, fallback: number): number {
 export const env = {
   // Read when used, so the app can be built without secrets.
   get databaseUrl() { return required("DATABASE_URL"); },
+  /** Running on Railway rather than at home. */
+  get hosted() { return !!process.env.RAILWAY_ENVIRONMENT_NAME; },
+  /** Empty means no sign-in, which is only allowed at home. */
+  get password() { return this.hosted ? required("DASHBOARD_PASSWORD") : process.env.DASHBOARD_PASSWORD ?? ""; },
+  get sessionSecret() { return required("SESSION_SECRET"); },
+  get widgetToken() { return process.env.WIDGET_TOKEN ?? ""; },
   get spendPin() { return required("SPEND_PIN"); },
   get tariff() { return number("TARIFF", 67.5); },
   get voltLow() { return number("VOLT_LOW", 198); },

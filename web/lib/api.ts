@@ -4,10 +4,29 @@ import type { PurchasesResponse } from "./types";
 export async function getJson<T>(path: string): Promise<T | null> {
   try {
     const response = await fetch(`/api/${path}`);
+    if (response.status === 401) location.replace("/login"); // the session has ended
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;
   }
+}
+
+/** null on success, otherwise what went wrong. */
+export async function signIn(password: string): Promise<string | null> {
+  try {
+    const response = await fetch("/api/login", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
+    });
+    const result = (await response.json()) as { ok: boolean; error?: string };
+    return result.ok ? null : result.error ?? "unknown";
+  } catch {
+    return "network";
+  }
+}
+
+export async function signOut(): Promise<void> {
+  await fetch("/api/logout", { method: "POST" }).catch(() => {});
+  location.replace("/login");
 }
 
 async function purchases(pin: string, init?: RequestInit): Promise<PurchasesResponse> {

@@ -5,9 +5,16 @@ import { env } from "./env";
 // Kept on globalThis so hot reloads in development don't pile up connections.
 const store = globalThis as typeof globalThis & { nepaPool?: Pool };
 
+/** Makes "sslmode=require" mean what it means to Postgres and the tracker: encrypted, any certificate. */
+function connectionString(): string {
+  const url = new URL(env.databaseUrl);
+  if (url.searchParams.get("sslmode") === "require") url.searchParams.set("uselibpqcompat", "true");
+  return url.toString();
+}
+
 function pool(): Pool {
   if (!store.nepaPool) {
-    store.nepaPool = new Pool({ connectionString: env.databaseUrl, max: 5, connectionTimeoutMillis: 5000 });
+    store.nepaPool = new Pool({ connectionString: connectionString(), max: 5, connectionTimeoutMillis: 10_000, keepAlive: true });
     // Without a listener, a dropped idle connection would crash the server.
     store.nepaPool.on("error", (error) => console.error("Idle database connection dropped:", error.message));
   }

@@ -11,6 +11,7 @@
 
 const CONFIG = {
   DASHBOARD_URL: "https://your-dashboard.example.com", // where the dashboard runs; opens on tap
+  WIDGET_TOKEN: "",   // only for a dashboard with a password: its WIDGET_TOKEN
   BRAND: "Up NEPA?",
   LOCATION: "Lagos",
 };
@@ -32,6 +33,7 @@ function fmtDur(mins) {
 
 async function getState() {
   const req = new Request(CONFIG.DASHBOARD_URL + "/api/events?limit=1");
+  if (CONFIG.WIDGET_TOKEN) req.headers = { Authorization: "Bearer " + CONFIG.WIDGET_TOKEN };
   const last = (await req.loadJSON()).events[0];
   if (!last) return { isOn: false, since: 0, unknown: true };
   const isOn = last.event === "ON";

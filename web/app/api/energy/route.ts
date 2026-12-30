@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 const num = (value: string | null) => (value === null ? null : Number(value));
 
 /** The live reading, hourly use for the last 32 days, and the all-time total. */
-export function GET() {
-  return handle(async () => {
+export function GET(request: Request) {
+  return handle(request, async () => {
     const [latest, hours, totals] = await Promise.all([
       query<{ last_ok: Date; watts: string; volts: string | null; amps: string | null }>(
         "SELECT last_ok, watts, volts, amps FROM tracker_status WHERE watts IS NOT NULL",

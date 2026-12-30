@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getJson, getPurchases } from "@/lib/api";
+import { getJson, getPurchases, signOut } from "@/lib/api";
 import { CONFIG } from "@/lib/config";
 import { computePower } from "@/lib/power";
 import type { EnergyResponse, EventsResponse, HealthResponse, PowerEvent, VoltageResponse } from "@/lib/types";
@@ -55,7 +55,7 @@ function useLiveData() {
   return { data, failing };
 }
 
-export function Dashboard() {
+export function Dashboard({ canSignOut }: { canSignOut: boolean }) {
   const { data, failing } = useLiveData();
   const [unlocked, setUnlocked] = useState<Unlocked | null>(null);
   const pin = useRef<string | null>(null);
@@ -82,10 +82,11 @@ export function Dashboard() {
     return () => clearInterval(timer);
   }, [changeUnlocked]);
 
+  const onSignOut = canSignOut ? () => { storePin(null); void signOut(); } : undefined;
   const power = useMemo(() => data && computePower(data.events, data.at), [data]);
   if (!data || !power) {
     return (
-      <Shell isOn={null} updated="Updating…" status={failing ? "Connection lost · trying again" : "Live"}>
+      <Shell onSignOut={onSignOut} isOn={null} updated="Updating…" status={failing ? "Connection lost · trying again" : "Live"}>
         <div className="loading">
           {failing
             ? <div>Couldn&apos;t reach the data. Trying again…</div>
@@ -98,7 +99,7 @@ export function Dashboard() {
   const { at: now, events, energy, voltage, health } = data;
   const { isOn } = power;
   return (
-    <Shell isOn={isOn} updated={updatedAt(now)}
+    <Shell onSignOut={onSignOut} isOn={isOn} updated={updatedAt(now)}
       status={failing ? "Connection lost · trying again" : `Live · updates every ${CONFIG.refreshMs / 1000} seconds`}>
       <StaleBanner health={health} />
       <Overview power={power} />

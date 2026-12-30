@@ -42,8 +42,8 @@ function useSectionInView() {
 }
 
 /** Sidebar, header and footer. `isOn` is null until the first data arrives. */
-export function Shell({ isOn, updated, status, children }: {
-  isOn: boolean | null; updated: string; status: string; children: ReactNode;
+export function Shell({ isOn, updated, status, onSignOut, children }: {
+  isOn: boolean | null; updated: string; status: string; onSignOut?: () => void; children: ReactNode;
 }) {
   const [navOpen, setNavOpen] = useState(false);
   const { active, jump } = useSectionInView();
@@ -67,6 +67,7 @@ export function Shell({ isOn, updated, status, children }: {
             </a>
           ))}
         </nav>
+        {onSignOut && <button className="sign-out" type="button" onClick={onSignOut}>Sign out</button>}
       </aside>
       <div className="scrim" onClick={() => setNavOpen(false)} />
       <div className="page">

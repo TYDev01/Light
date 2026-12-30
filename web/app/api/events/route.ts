@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /** Oldest first. ?limit=N keeps the newest N. */
 export function GET(request: Request) {
-  return handle(async () => {
+  return handle(request, async () => {
     const raw = new URL(request.url).searchParams.get("limit");
     const limit = raw !== null && /^-?\d+$/.test(raw) ? Number(raw) : null;
     if (limit !== null && (limit < 1 || !Number.isSafeInteger(limit))) return json({ error: "bad_limit" }, 400);
@@ -22,5 +22,5 @@ export function GET(request: Request) {
         duration: Number(row.duration_mins),
       })),
     });
-  });
+  }, { widget: true });
 }

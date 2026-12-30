@@ -6,8 +6,8 @@ import type { HealthResponse } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 /** Is the tracker still checking the plug? */
-export function GET() {
-  return handle(async () => {
+export function GET(request: Request) {
+  return handle(request, async () => {
     const [row] = await query<{ last_ok: Date; stale: boolean }>(
       "SELECT last_ok, now() - last_ok > make_interval(secs => $1) AS stale FROM tracker_status",
       [env.staleSecs],

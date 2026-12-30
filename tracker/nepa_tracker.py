@@ -25,6 +25,7 @@ try:
 except ImportError:
     pass
 
+import db
 import local_plug
 import migrate
 import alerts  # after load_dotenv, so it sees the settings
@@ -192,7 +193,7 @@ def energy_since(previous, now, watts):
 
 
 def log_energy(read_at, watts, volts, amps, wh):
-    with psycopg.connect(DATABASE_URL) as conn:
+    with db.connect(DATABASE_URL) as conn:
         conn.execute(
             "INSERT INTO energy_readings (read_at, watts, volts, amps, wh) VALUES (%s, %s, %s, %s, %s)",
             (read_at, watts, volts, amps, wh),
@@ -201,8 +202,7 @@ def log_energy(read_at, watts, volts, amps, wh):
 
 def log_events(changes):
     """Save [(occurred_at, event, duration_mins)], all or none of them."""
-    # Changes are rare, so a fresh connection each time beats keeping one alive.
-    with psycopg.connect(DATABASE_URL) as conn:
+    with db.connect(DATABASE_URL) as conn:
         for change in changes:
             conn.execute(
                 "INSERT INTO power_events (occurred_at, event, duration_mins) VALUES (%s, %s, %s)", change
@@ -255,7 +255,7 @@ def missed_changes(log, state, since):
 
 def log_check(now, reading):
     """Lets the dashboard notice when the worker has stopped, and show the live reading."""
-    with psycopg.connect(DATABASE_URL) as conn:
+    with db.connect(DATABASE_URL) as conn:
         conn.execute(
             "INSERT INTO tracker_status (last_ok, watts, volts, amps) VALUES (%s, %s, %s, %s)"
             " ON CONFLICT (id) DO UPDATE SET last_ok = EXCLUDED.last_ok, watts = EXCLUDED.watts,"
@@ -284,7 +284,7 @@ def missed_alert(changes):
 
 
 def last_check():
-    with psycopg.connect(DATABASE_URL) as conn:
+    with db.connect(DATABASE_URL) as conn:
         row = conn.execute("SELECT last_ok FROM tracker_status").fetchone()
     return row and row[0]
 
@@ -396,7 +396,7 @@ def recover_state():
     A database error here stops the worker on purpose: carrying on without the
     last state would silently miss a change.
     """
-    with psycopg.connect(DATABASE_URL) as conn:
+    with db.connect(DATABASE_URL) as conn:
         row = conn.execute(
             "SELECT event, occurred_at FROM power_events ORDER BY occurred_at DESC, id DESC LIMIT 1"
         ).fetchone()
@@ -518,7 +518,7 @@ def main():
                 alerts.queue(failing_alert)
 
             alerts.flush()
-            time.sleep(15 if isinstance(e, local_plug.NetworkDown) else POLL_INTERVAL)
+            time.sleep(15 if isinstance(e, (local_plug.NetworkDown, psycopg.OperationalError)) else POLL_INTERVAL)
             continue
 
         alerts.flush()
