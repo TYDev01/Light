@@ -10,7 +10,7 @@
 //    long-press it → Edit Widget → pick this script.
 
 const CONFIG = {
-  DASHBOARD_URL: "https://your-dashboard.example.com", // where server/app.py runs; opens on tap
+  DASHBOARD_URL: "https://your-dashboard.example.com", // where the dashboard runs; opens on tap
   BRAND: "Up NEPA?",
   LOCATION: "Lagos",
 };

@@ -16,6 +16,8 @@ after=""
 
 [ -x "$root/.venv/bin/python" ] || { echo "No .venv found: do Step 3 of the README first." >&2; exit 1; }
 [ -f "$root/.env" ] || { echo "No .env found: do Step 3 of the README first." >&2; exit 1; }
+node="$(command -v node)" || { echo "Node.js not found: see the README." >&2; exit 1; }
+[ -f "$root/web/.next/BUILD_ID" ] || { echo "The dashboard isn't built: do Step 5 of the README first." >&2; exit 1; }
 mkdir -p "$units"
 
 if [ -n "$pgdata" ]; then
@@ -44,7 +46,7 @@ UNIT
 fi
 [ -f "$units/nepa-db.service" ] && after=$'After=nepa-db.service\nWants=nepa-db.service'
 
-unit() {  # name, description, script
+unit() {  # name, description, program, script
   cat > "$units/$1.service" <<UNIT
 [Unit]
 Description=$2
@@ -54,7 +56,7 @@ StartLimitIntervalSec=0
 [Service]
 WorkingDirectory=$root
 Environment=PYTHONUNBUFFERED=1
-ExecStart="$root/.venv/bin/python" "$root/$3"
+ExecStart="$3" "$root/$4"
 Restart=always
 RestartSec=15
 
@@ -62,8 +64,8 @@ RestartSec=15
 WantedBy=default.target
 UNIT
 }
-unit nepa-server  "Up NEPA? dashboard" server/app.py
-unit nepa-tracker "Up NEPA? tracker"   tracker/nepa_tracker.py
+unit nepa-server  "Up NEPA? dashboard" "$node" web/start.mjs
+unit nepa-tracker "Up NEPA? tracker"   "$root/.venv/bin/python" tracker/nepa_tracker.py
 
 systemctl --user daemon-reload
 systemctl --user enable "${services[@]}"

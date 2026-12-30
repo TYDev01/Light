@@ -19,13 +19,12 @@ covers the *why* and the story; this README is the hands-on *how*.
 Four small pieces working together:
 
 1. **A smart plug** on a grid-only socket — it's "online" when NEPA is on, "offline" when it's off.
-2. **A worker script** (Python) that checks the plug every 60 seconds and logs each change to a Postgres database.
-3. **A dashboard** (one HTML file, plus a small Python server that reads the database) that draws the charts, hourly patterns, and spend view.
+2. **A worker script** (Python) that checks the plug every few seconds and logs each change to a Postgres database.
+3. **A dashboard** (a Next.js app in TypeScript that reads the database) that draws the charts, hourly patterns, and spend view.
 4. **An iPhone widget** that shows the current state at a glance.
 
 ```
- Smart plug ──> Tuya Cloud ──> Worker ──> Postgres <──> Server ──> Dashboard
-                                                          └─────> iPhone widget
+ Smart plug ──> Wi-Fi (or Tuya Cloud) ──> Worker ──> Postgres <──> Dashboard ──> iPhone widget
 ```
 
 For now everything runs on your own machine. Hosting isn't set up yet.
@@ -39,7 +38,7 @@ For now everything runs on your own machine. Hosting isn't set up yet.
 - **A Tuya-compatible Wi-Fi smart plug** that reports online/offline status. These are widely
 available from electronics shops and online marketplaces — any of the common Tuya / Smart Life
 plugs work. (Pick one rated for the load on that socket.)
-- **Python 3.10+** and **PostgreSQL** (any recent version).
+- **Python 3.10+**, **Node.js 22+** and **PostgreSQL** (any recent version).
 - An **iPhone** with the free **Scriptable** app (optional — only for the widget).
 - About **an hour**, and a little comfort with copy-paste setup.
 
@@ -52,19 +51,20 @@ plugs work. (Pick one rated for the load on that socket.)
 ```
 public-nepa-tracker/
 ├── README.md                 ← you are here
-├── .env.example              ← the settings the worker and server need
+├── .env.example              ← the settings the worker and dashboard need
 ├── requirements.txt
 ├── schema.sql                ← the database tables
 ├── Procfile                  ← how a host runs the worker
 ├── service/
 │   └── install.sh            ← starts everything with the computer (Linux)
 ├── tracker/
-│   ├── nepa_tracker.py       ← the 60-second poller
+│   ├── nepa_tracker.py       ← checks the plug and logs changes
+│   ├── local_plug.py         ← reads the plug over Wi-Fi
 │   └── alerts.py             ← optional Telegram alerts
-├── server/
-│   └── app.py                ← serves the dashboard + its API
-├── dashboard/
-│   └── index.html            ← the whole dashboard (edit CONFIG at the top)
+├── web/                      ← the dashboard + its API (Next.js, TypeScript)
+│   ├── app/api/              ← what the dashboard and widget read
+│   ├── components/           ← what's on the page
+│   └── lib/                  ← calculations, and config.ts to make it yours
 └── widget/
     └── nepa-widget.js        ← the iPhone widget
 ```
@@ -171,11 +171,17 @@ readings feed the voltage chart. Upgrading an older copy? Run `schema.sql` again
 In a second terminal:
 
 ```bash
-.venv/bin/python server/app.py
+cd web
+npm install
+npm run build
+npm start
 ```
 
 Open **http://localhost:8000**. It updates every 5 seconds. To change the name, location or
-currency, edit the `CONFIG` block in `dashboard/index.html`.
+currency, edit `web/lib/config.ts`, then run `npm run build` and start it again.
+
+Working on the dashboard itself? `npm run dev` gives a live preview on http://localhost:3000, and
+`npm test` and `npm run typecheck` check it.
 
 ---
 
@@ -192,7 +198,9 @@ the computer. Stop any copies you started by hand first. If you run your own Pos
 pass that folder and it's started too: `service/install.sh /path/to/pgdata`.
 
 - Logs: `journalctl --user -u nepa-tracker -f`
-- After changing `.env` or the code: `systemctl --user restart nepa-tracker nepa-server`
+- After changing `.env` or the tracker: `systemctl --user restart nepa-tracker nepa-server`
+- After changing the dashboard: `npm run build` in `web/`, then `systemctl --user restart nepa-server`
+- After updating Node.js: run `service/install.sh` again, because it remembers where Node.js is
 - Undo: `systemctl --user disable --now nepa-tracker nepa-server nepa-db`
 
 If the worker stops checking the plug, the dashboard says so at the top.
@@ -237,7 +245,7 @@ Everything you'd want to change lives in `.env` or a clearly-marked `CONFIG` blo
 
 | Want to change…            | Where                                                            |
 | -------------------------- | ---------------------------------------------------------------- |
-| Name / location / currency | `dashboard/index.html` → `CONFIG`                                |
+| Name / location / currency | `web/lib/config.ts`, then rebuild                                |
 | Normal voltage range       | `.env` → `VOLT_LOW`, `VOLT_HIGH`                                 |
 | Price per unit (tariff)    | `.env` → `TARIFF` |
 | The unlock PIN             | `.env` → `SPEND_PIN`                        |

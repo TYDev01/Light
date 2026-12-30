@@ -1,6 +1,5 @@
 tuya-connector-python
 psycopg[binary]
-flask
 requests
 python-dotenv
 tinytuya
