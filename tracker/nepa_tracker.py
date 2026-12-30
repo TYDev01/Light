@@ -26,6 +26,7 @@ except ImportError:
     pass
 
 import local_plug
+import migrate
 import alerts  # after load_dotenv, so it sees the settings
 
 # ── CONFIG (from environment — never hardcode secrets here) ──────────────
@@ -408,6 +409,7 @@ def recover_state():
 
 def main():
     print("NEPA Tracker running...")
+    migrate.apply(DATABASE_URL)
     last_state, last_change_time = recover_state()
     last_ok = last_check()
     caught_up, log_failures = False, 0  # have changes missed before now been filled in?
