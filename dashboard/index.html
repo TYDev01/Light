@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0C0E0F">
+  <title>Up NEPA?</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121516;
+      --shell: #0C0E0F;
+      --surface: #1A1E1F;
+      --surface-2: #232829;
+      --border: rgba(226,236,236,0.09);
+      --text-1: #ECEFED;
+      --text-2: #9BA3A3;
+      --text-3: #7C8585;
+      --accent: #F6F95F;            /* power on */
+      --accent-dim: rgba(246,249,95,0.24);
+      --accent-ink: #121516;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3);
+      --radius: 14px;
+      --sidebar-w: 232px;
+      --header-h: 64px;
+    }
+    body.state-off {
+      --accent: #8EDDF9;            /* power off */
+      --accent-dim: rgba(142,221,249,0.24);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 20px); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background-color: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+    }
+
+    /* ---- Shell: sidebar, header, footer ---- */
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 30;
+      width: var(--sidebar-w);
+      display: flex; flex-direction: column;
+      background: var(--shell);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+    .logo {
+      display: flex; align-items: center; flex-shrink: 0;
+      height: var(--header-h); padding: 0 24px;
+      font-size: 1.1rem; font-weight: 800; letter-spacing: -0.01em;
+      color: var(--text-1); text-decoration: none;
+    }
+    .side-nav { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; }
+    .side-nav a {
+      display: flex; align-items: center; gap: 12px;
+      min-height: 44px; padding: 0 12px; border-radius: 10px;
+      font-size: 0.86rem; font-weight: 600;
+      color: var(--text-2); text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .side-nav a:hover { color: var(--text-1); background: var(--surface); }
+    .side-nav a.active { color: var(--text-1); background: var(--surface-2); }
+    .side-nav a.active svg { color: var(--accent); }
+    .side-nav svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .scrim { display: none; }
+
+    .page { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; gap: 14px;
+      height: var(--header-h); padding: 0 32px;
+      background: var(--shell);
+      border-bottom: 1px solid var(--border);
+    }
+    .menu-btn {
+      display: none; width: 44px; height: 44px; margin-left: -10px;
+      align-items: center; justify-content: center;
+      background: none; border: none; border-radius: 10px; color: var(--text-1); cursor: pointer;
+    }
+    .menu-btn svg { width: 22px; height: 22px; }
+    .header-meta {
+      margin-left: auto; text-align: right;
+      font-size: 0.74rem; font-weight: 500; line-height: 1.55; color: var(--text-2);
+    }
+    .header-meta strong { display: block; font-weight: 600; color: var(--text-1); }
+    .content { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 32px 40px; }
+    .site-footer {
+      display: flex; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap;
+      padding: 18px 32px;
+      background: var(--shell);
+      border-top: 1px solid var(--border);
+      font-size: 0.74rem; font-weight: 500; color: var(--text-2);
+    }
+
+    @media (max-width: 900px) {
+      .menu-btn { display: flex; }
+      .sidebar { transform: translateX(-100%); visibility: hidden; transition: transform 0.2s ease, visibility 0.2s; }
+      body.nav-open .sidebar { transform: none; visibility: visible; }
+      body.nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,0.6); }
+      .page { margin-left: 0; }
+      .topbar, .site-footer { padding-left: 20px; padding-right: 20px; }
+      .content { padding: 0 20px 32px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    .hero { padding: 40px 0 32px; }
+    .status-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent); color: var(--accent-ink);
+      border-radius: 100px; padding: 7px 14px 7px 12px;
+      font-size: 0.76rem; font-weight: 700; white-space: nowrap;
+    }
+    .status-tag[hidden] { display: none; }
+    .live-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent-ink);
+      opacity: 0.6;
+    }
+    .live-dot.on { animation: blink 2.2s infinite; }
+    @keyframes blink { 0%,100%{opacity:0.6} 50%{opacity:0.15} }
+
+    .hero-display {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(3rem, 8vw, 5.5rem);
+      line-height: 0.93;
+      letter-spacing: -0.03em;
+      color: var(--text-1);
+      margin-bottom: 16px;
+    }
+    .hero-display .ital { font-style: italic; color: var(--accent); }
+    .hero-sub {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 680px) { .stats-grid { grid-template-columns: repeat(2,1fr); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-label {
+      font-size: 0.63rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--text-2);
+      margin-bottom: 10px;
+    }
+    .card-value {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2.3rem;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--text-1);
+    }
+    .card-value .unit {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 400;
+      color: var(--text-2);
+    }
+    .card-note {
+      display: inline-block;
+      font-size: 0.67rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 100px;
+      margin-top: 9px;
+    }
+    .note-green { background: rgba(89,173,121,0.16); color: #7CCB9A; }
+    .note-red   { background: rgba(249,81,40,0.16);  color: #FF8C6E; }
+    .note-blue  { background: rgba(142,221,249,0.14); color: #8EDDF9; }
+    .note-dim   { background: var(--surface-2); color: var(--text-2); }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 700px) { .charts-row { grid-template-columns: 1fr; } }
+    .chart-card { padding: 24px; min-width: 0; }
+    .chart-box { position: relative; height: 260px; }
+    @media (max-width: 700px) { .chart-box { height: 210px; } }
+
+    .hour-card { padding: 24px; margin-bottom: 10px; }
+    .hour-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .hour-insight {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+    .hour-insight strong { color: var(--text-1); }
+    .hour-track {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+      gap: 3px;
+      align-items: flex-end;
+      height: 70px;
+    }
+    .hour-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 5px;
+    }
+    .hour-fill {
+      width: 100%;
+      border-radius: 3px 3px 0 0;
+      background: var(--accent);
+      min-height: 3px;
+    }
+    .hour-tick {
+      font-size: 0.62rem; white-space: nowrap; height: 1em; line-height: 1;
+      font-weight: 600;
+      color: var(--text-3);
+    }
+    @media (max-width: 560px) { .hour-tick { display: none; } }
+
+    .events-card { padding: 24px; }
+    .events-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .events-count { font-size: 0.7rem; font-weight: 600; color: var(--text-2); }
+    .event-row {
+      display: grid;
+      grid-template-columns: 8px 1fr auto auto;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .event-row:last-child { border-bottom: none; }
+    .event-pip { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .pip-on  { background: #F6F95F; }
+    .pip-off { background: #8EDDF9; }
+    @media (max-width: 560px) {
+      .event-row { grid-template-columns: 8px 1fr auto; row-gap: 4px; }
+      .event-dur { grid-column: 2 / -1; text-align: left; }
+    }
+    .event-label { font-size: 0.8rem; font-weight: 600; color: var(--text-1); }
+    .event-time  { font-size: 0.72rem; color: var(--text-2); }
+    .event-dur   { font-size: 0.72rem; color: var(--text-2); text-align: right; }
+    .event-dur strong { color: var(--text-1); font-weight: 600; }
+
+    .stale {
+      margin-top: 24px; padding: 14px 18px; border-radius: var(--radius);
+      background: rgba(249,81,40,0.12); border: 1px solid rgba(249,81,40,0.35);
+      font-size: 0.84rem; font-weight: 500; line-height: 1.5; color: var(--text-1);
+    }
+
+    /* ---- Energy used by the plugged-in device ---- */
+    .energy-card { padding: 24px; margin-bottom: 10px; }
+    .energy-card .chart-box { height: 200px; margin-top: 24px; }
+    .chart-key { margin-top: 12px; font-size: 0.74rem; line-height: 1.5; color: var(--text-2); }
+
+    /* ---- Electricity spend (private) ---- */
+    .spend-card { padding: 24px; margin-bottom: 10px; position: relative; overflow: hidden; }
+    .spend-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; gap: 10px; flex-wrap: wrap;
+    }
+    .spend-lockpill {
+      font-size: 0.63rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-2);
+    }
+    .spend-actions { display: flex; gap: 8px; align-items: center; }
+    .spend-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 680px) { .spend-grid { grid-template-columns: repeat(2,1fr); } }
+    .spend-sub {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 18px 16px;
+    }
+    .spend-sub .card-value { font-size: 1.9rem; }
+    .spend-narr {
+      margin-top: 18px; font-size: 0.84rem; line-height: 1.6; font-weight: 500;
+      color: var(--text-2);
+    }
+    .spend-narr strong { color: var(--text-1); font-weight: 700; }
+    .spend-recent { margin-top: 16px; }
+    .spend-recent-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+      font-size: 0.76rem; color: var(--text-2);
+    }
+    .spend-recent-row:last-child { border-bottom: none; }
+    .spend-recent-row strong { color: var(--text-1); font-weight: 600; }
+    .spend-empty { font-size: 0.85rem; color: var(--text-2); padding: 8px 0 4px; line-height: 1.5; }
+
+    .spend-card.locked { min-height: 250px; }
+    .spend-card.locked .spend-grid {
+      filter: blur(8px); opacity: 0.55; pointer-events: none; user-select: none;
+    }
+    .lock-overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 7px; text-align: center; padding: 20px;
+    }
+    .lock-glyph { font-size: 1.4rem; opacity: 0.85; }
+    .lock-title {
+      font-family: 'Instrument Serif', serif; font-size: 1.5rem; letter-spacing: -0.01em;
+      color: var(--text-1);
+    }
+    .lock-sub {
+      font-size: 0.76rem; font-weight: 500; color: var(--text-2); margin-bottom: 6px;
+    }
+    .pin-row { display: flex; gap: 8px; align-items: center; }
+    .pin-input {
+      width: 118px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-1); font-family: 'Syne', sans-serif;
+      font-size: 0.95rem; font-weight: 600; letter-spacing: 0.2em; text-align: center; outline: none;
+    }
+    .pin-input:focus { border-color: var(--text-2); }
+    .pin-err { font-size: 0.72rem; font-weight: 600; color: #FF8C6E; min-height: 1em; }
+
+    .btn {
+      font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.01em;
+      padding: 9px 16px; border-radius: 100px; border: none; cursor: pointer;
+      background: var(--accent); color: var(--accent-ink);
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .btn-ghost {
+      font-family: 'Syne', sans-serif; font-size: 0.76rem; font-weight: 600;
+      padding: 9px 12px; border-radius: 100px; border: 1px solid var(--border);
+      background: transparent; color: var(--text-2); cursor: pointer;
+    }
+    .btn-ghost:hover { color: var(--text-1); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      z-index: 50; backdrop-filter: blur(3px);
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 26px 24px 22px; width: 100%; max-width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    }
+    .modal-title {
+      font-family: 'Instrument Serif', serif; font-size: 1.7rem; letter-spacing: -0.02em;
+      color: var(--text-1); margin-bottom: 12px;
+    }
+    .modal-label {
+      display: block; font-size: 0.63rem; font-weight: 700; letter-spacing: 0.13em;
+      text-transform: uppercase; color: var(--text-2); margin: 14px 0 7px;
+    }
+    .modal-input {
+      width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text-1); font-family: 'Syne', sans-serif;
+      font-size: 0.95rem; font-weight: 600; outline: none;
+    }
+    .modal-input:focus { border-color: var(--text-2); }
+    .modal-units { margin-top: 10px; font-size: 0.78rem; font-weight: 600; color: var(--text-2); }
+    .modal-err { margin-top: 10px; font-size: 0.74rem; font-weight: 600; color: #FF8C6E; min-height: 1em; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+    .loading {
+      min-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: var(--text-2);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    .spinner {
+      width: 26px; height: 26px;
+      border: 2px solid var(--border);
+      border-top-color: var(--text-2);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <a class="logo" href="#overview" data-brand>Up NEPA?</a>
+  <nav class="side-nav" aria-label="Dashboard sections">
+    <a href="#overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Overview</a>
+    <a href="#trends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Trends</a>
+    <a href="#hours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>By hour</a>
+    <a href="#energy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>Energy</a>
+    <a href="#voltage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Voltage</a>
+    <a href="#spend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10.5h17M7.5 15h3"/></svg>Spend</a>
+    <a href="#events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Events</a>
+  </nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="page">
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="status-tag" id="status" hidden></div>
+    <div class="header-meta"><strong id="loc"></strong><span id="upd">Updating…</span></div>
+  </header>
+  <main class="content" id="app">
+    <div class="loading">
+      <div class="spinner"></div>
+      <div>Checking the light situation…</div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <span id="footBrand"></span>
+    <span id="live">Live</span>
+  </footer>
+</div>
+<script>
+/* ─────────────────────────────────────────────────────────────
+   CONFIG — make it yours. Nothing else to touch.
+   ───────────────────────────────────────────────────────────── */
+const CONFIG = {
+  API_URL:  '',                // leave '' when server/app.py serves this page
+  BRAND:    'Up NEPA?',        // shown in the sidebar, footer + browser tab
+  LOCATION: 'Lagos, Nigeria',  // shown in the header + footer
+  CURRENCY: '₦',               // currency symbol for the spend section
+  TARIFF:   67.5,              // fallback price per unit (server value wins)
+  REF_TOPUP: 30000,            // used for the "a top-up lasts ~N days" projection
+};
+
+const API = CONFIG.API_URL + '/api';
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+try { document.title = CONFIG.BRAND; } catch(e) {}
+
+/* ---------- Shell: sidebar, header, footer ---------- */
+const $=id=>document.getElementById(id);
+document.querySelector('[data-brand]').textContent=CONFIG.BRAND;
+$('loc').textContent=CONFIG.LOCATION;
+$('footBrand').textContent=`${CONFIG.BRAND} · ${CONFIG.LOCATION}`;
+
+function setNav(open){
+  document.body.classList.toggle('nav-open',open);
+  $('menuBtn').setAttribute('aria-expanded',open);
+}
+$('menuBtn').onclick=()=>setNav(!document.body.classList.contains('nav-open'));
+$('scrim').onclick=()=>setNav(false);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') setNav(false); });
+
+const navLinks=[...document.querySelectorAll('.side-nav a')];
+let spyPausedUntil=0;
+function setActive(id){ navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+id)); }
+function spy(){
+  if(Date.now()<spyPausedUntil) return;
+  const secs=navLinks.map(a=>$(a.hash.slice(1))).filter(Boolean);
+  if(!secs.length) return;
+  const atEnd=scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-2;
+  const cur=atEnd?secs[secs.length-1]:secs.filter(x=>x.getBoundingClientRect().top<=140).pop()||secs[0];
+  setActive(cur.id);
+}
+addEventListener('scroll',spy,{passive:true});
+$('sidebar').addEventListener('click',e=>{
+  const a=e.target.closest('a'); if(!a) return;
+  spyPausedUntil=Date.now()+900;   // let the smooth scroll finish before following it
+  setActive(a.hash.slice(1)); setNav(false);
+});
+
+const REFRESH_MS=5000;
+
+const state = { pin: null, purchases: null, tariff: CONFIG.TARIFF, power: null, energy: null, voltage: null, health: null };
+try { const p = sessionStorage.getItem('np_pin'); if (p) state.pin = p; } catch(e) {}
+
+function parseEvents(events) {
+  return events.map(e=>({event:e.event,duration:e.duration,date:new Date(e.at)}));
+}
+
+const dKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fmt12=h=>`${h%12||12}${h>=12?'pm':'am'}`;
+const fmtMins=m=>{const h=Math.floor(m/60),mm=Math.round(m%60);return h===0?`${mm}m`:mm===0?`${h}h`:`${h}h ${mm}m`;};
+const fmtTime=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+
+function compute(rows) {
+  const now=new Date();
+  const last=rows[rows.length-1];
+  const isOn=last?.event==='ON';
+  const sinceMins=last?(now-last.date)/60000:0;
+
+  const daily={};
+  for(const r of rows){
+    if(r.event==='OFF'){const k=dKey(r.date);daily[k]=(daily[k]||0)+r.duration;}
+  }
+  const tk=dKey(now);
+  if(isOn) daily[tk]=(daily[tk]||0)+sinceMins;
+
+  const todayMins=daily[tk]||0;
+  const dow=now.getDay(), md=dow===0?-6:1-dow;
+  const mon=new Date(now); mon.setDate(now.getDate()+md); mon.setHours(0,0,0,0);
+  const ms=new Date(now.getFullYear(),now.getMonth(),1);
+  let wk=0,mo=0;
+  for(const [k,v] of Object.entries(daily)){const d=new Date(k);if(d>=mon)wk+=v;if(d>=ms)mo+=v;}
+  const vals=Object.values(daily).filter(v=>v>0);
+  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+
+  const last7=Array.from({length:7},(_,i)=>{
+    const d=new Date(now); d.setDate(now.getDate()-(6-i)); d.setHours(0,0,0,0);
+    return{label:i===6?'Today':DAYS[d.getDay()],mins:daily[dKey(d)]||0};
+  });
+
+  const dt=Array(7).fill(0),dc=Array(7).fill(0);
+  for(const [k,v] of Object.entries(daily)){const d=new Date(k);dt[d.getDay()]+=v;dc[d.getDay()]++;}
+  const dowAvg=dt.map((t,i)=>dc[i]?t/dc[i]:0);
+  const bestDow=dowAvg.indexOf(Math.max(...dowAvg));
+
+  const hm=Array(24).fill(0);
+  const dist=(s,e)=>{let c=new Date(s);while(c<e){const n=new Date(c);n.setMinutes(0,0,0);n.setHours(c.getHours()+1);const se=n<e?n:e;hm[c.getHours()]+=(se-c)/60000;c=se;}};
+  for(const r of rows){if(r.event==='OFF'&&r.duration>0)dist(new Date(r.date.getTime()-r.duration*60000),r.date);}
+  if(isOn&&last)dist(last.date,now);
+  const peakH=hm.indexOf(Math.max(...hm,0.1));
+
+  return{isOn,sinceMins,last,rows,todayMins,weekMins:wk,monthMins:mo,avgMins:avg,last7,dowAvg,bestDow,hourMins:hm,peakH,daily};
+}
+
+/* ---------- Energy used by the plugged-in device ---------- */
+async function fetchJSON(path){
+  try{
+    const r=await fetch(API+path);
+    return r.ok?await r.json():null;
+  }catch(e){ return null; }
+}
+
+function staleHTML(){
+  const h=state.health;
+  if(!h||!h.stale) return '';
+  const last=h.last_ok?` It last checked the plug at <strong>${fmtTime(new Date(h.last_ok))}</strong>.`:'';
+  return `<div class="stale" role="status">The tracker isn't running or can't reach the plug.${last} The status below may be out of date.</div>`;
+}
+
+function computeEnergy(e){
+  const now=new Date(), daily={};
+  let month=0;
+  for(const h of e.hours){
+    const d=new Date(h.at), k=dKey(d);
+    daily[k]=(daily[k]||0)+h.kwh;
+    if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()) month+=h.kwh;
+  }
+  const last7=Array.from({length:7},(_,i)=>{
+    const d=new Date(now); d.setDate(now.getDate()-(6-i));
+    return{label:i===6?'Today':DAYS[d.getDay()],kwh:daily[dKey(d)]||0};
+  });
+  const live=e.latest&&now-new Date(e.latest.at)<5*60000?e.latest:null;
+  return{live,today:last7[6].kwh,month,last7};
+}
+
+function energyHTML(){
+  const wrap=body=>`<div class="card energy-card"><div class="spend-head"><div class="card-label" style="margin-bottom:0">Energy Used by Plugged-in Device</div></div>${body}</div>`;
+  const e=state.energy;
+  if(!e) return wrap('<div class="spend-empty">Couldn\'t load the energy readings. Will try again at the next refresh.</div>');
+  if(!e.since) return wrap('<div class="spend-empty">No energy readings yet. They appear once the tracker is running and the plug is online. The plug has to be one that measures power.</div>');
+
+  const s=computeEnergy(e);
+  const kwh=n=>`${n.toFixed(n>=100?0:n>=1?1:n>0?3:0)}<span class="unit"> kWh</span>`;
+  const cost=n=>state.pin?`<span class="card-note note-dim">≈ ${CONFIG.CURRENCY}${Math.round(n*state.tariff).toLocaleString('en-GB')}</span>`:'';
+  const card=(label,value,note)=>`<div class="spend-sub"><div class="card-label">${label}</div><div class="card-value">${value}</div>${note}</div>`;
+  const since=new Date(e.since).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const now=s.live
+    ? card('Right now',`${s.live.watts.toLocaleString('en-GB',{maximumFractionDigits:1})}<span class="unit"> W</span>`,
+        s.live.watts>0
+          ? `<span class="card-note note-green">${[s.live.volts!=null&&Math.round(s.live.volts)+' V',s.live.amps!=null&&s.live.amps.toFixed(2)+' A'].filter(Boolean).join(' · ')||'In use'}</span>`
+          : '<span class="card-note note-dim">Nothing drawing power</span>')
+    : card('Right now','—','<span class="card-note note-dim">No live reading</span>');
+  return wrap(`
+    <div class="spend-grid">${now}${card('Today',kwh(s.today),cost(s.today))}${card('This month',kwh(s.month),cost(s.month))}${card('All time',kwh(e.total_kwh),`<span class="card-note note-dim">Since ${since}</span>`)}</div>
+    <div class="chart-box"><canvas id="cE" role="img" aria-label="Energy used per day over the last 7 days, in kWh"></canvas></div>`);
+}
+
+/* ---------- Voltage ---------- */
+const SLOT_MS=15*60*1000;
+
+function voltageHTML(){
+  const wrap=body=>`<div class="card energy-card"><div class="spend-head"><div class="card-label" style="margin-bottom:0">Voltage — Last 24 Hours</div></div>${body}</div>`;
+  if(!state.voltage) return wrap('<div class="spend-empty">Couldn\'t load the voltage readings. Will try again at the next refresh.</div>');
+  const slots=state.voltage.slots;
+  if(!slots.length) return wrap('<div class="spend-empty">No voltage readings in the last 24 hours. They are recorded while the plug has power.</div>');
+
+  const flag=v=>v<state.voltage.low?'<span class="card-note note-red">Too low</span>'
+    :v>state.voltage.high?'<span class="card-note note-red">Too high</span>'
+    :'<span class="card-note note-green">Normal</span>';
+  const card=(label,v)=>`<div class="spend-sub"><div class="card-label">${label}</div><div class="card-value">${v==null?'—':Math.round(v)+'<span class="unit"> V</span>'}</div>${v==null?'<span class="card-note note-dim">No live reading</span>':flag(v)}</div>`;
+  const live=state.energy?computeEnergy(state.energy).live:null;
+  const avg=slots.reduce((a,x)=>a+x.avg,0)/slots.length;
+  return wrap(`
+    <div class="spend-grid">${card('Right now',live&&live.volts)}${card('Lowest',Math.min(...slots.map(x=>x.min)))}${card('Highest',Math.max(...slots.map(x=>x.max)))}${card('Average',avg)}</div>
+    <div class="chart-box"><canvas id="cV" role="img" aria-label="Voltage over the last 24 hours"></canvas></div>
+    <div class="chart-key">Line: 15-minute average. Shading: lowest to highest. Dashed lines: normal range, ${state.voltage.low}–${state.voltage.high} V. Gaps: no readings.</div>`);
+}
+
+function drawVoltage(line,band,grid,limit){
+  const bySlot=new Map(state.voltage.slots.map(x=>[Date.parse(x.at),x]));
+  const end=Math.floor(Date.now()/SLOT_MS)*SLOT_MS;
+  const times=Array.from({length:97},(_,i)=>end-(96-i)*SLOT_MS);
+  const pts=times.map(t=>bySlot.get(t));
+  const col=k=>pts.map(p=>p?p[k]:null);
+  // A slot with no neighbours has no line to sit on, so give it a dot.
+  const dot=c=>pts[c.dataIndex]&&!pts[c.dataIndex-1]&&!pts[c.dataIndex+1]?3:0;
+  const base={pointRadius:0,pointHoverRadius:0,borderWidth:0};
+  const edge=v=>({...base,data:times.map(()=>v),borderColor:limit,borderWidth:1,borderDash:[5,5]});
+  return new Chart(document.getElementById('cV'),{type:'line',
+    data:{labels:times.map(t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})),datasets:[
+      {...base,data:col('avg'),borderColor:line,backgroundColor:line,borderWidth:2,pointRadius:dot,pointHoverRadius:4,tension:0.25},
+      {...base,data:col('max'),backgroundColor:band,fill:'+1'},
+      {...base,data:col('min')},
+      edge(state.voltage.low),edge(state.voltage.high)]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{displayColors:false,filter:i=>i.datasetIndex===0&&!!pts[i.dataIndex],callbacks:{label:c=>{const p=pts[c.dataIndex];return[`Average ${p.avg} V`,`Range ${p.min}–${p.max} V`];}}}},
+      scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:9,maxRotation:0,autoSkipPadding:18}},
+        y:{grid:{color:grid},border:{display:false},suggestedMin:state.voltage.low-8,suggestedMax:state.voltage.high+7,ticks:{callback:v=>v+' V',maxTicksLimit:6}}}}});
+}
+
+/* ---------- Spend / purchases ---------- */
+async function fetchPurchases(pin){
+  try{
+    const r=await fetch(API+'/purchases',{headers:{'X-Pin':pin}});
+    return await r.json();
+  }catch(e){ return {ok:false,error:'network'}; }
+}
+
+async function submitPurchase(date, amount){
+  try{
+    const r=await fetch(API+'/purchases',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Pin':state.pin},
+      body:JSON.stringify({date,amount}),
+    });
+    const data=await r.json();
+    if(!data.ok) return {ok:false};
+    state.purchases=data.purchases;
+    state.tariff=data.tariff;
+    return {ok:true};
+  }catch(e){ return {ok:false}; }
+}
+
+// Tolerant date parsing — handles ISO, dd/mm/yyyy, dd-mm-yyyy, and native fallbacks.
+function parseDate(v){
+  if(v instanceof Date) return isNaN(v)?null:v;
+  if(v==null) return null;
+  const s=String(v).trim();
+  if(!s) return null;
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);                 // ISO yyyy-mm-dd
+  if(m) return new Date(+m[1], +m[2]-1, +m[3], 12, 0, 0);
+  m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);      // d/m/y or m/d/y
+  if(m){
+    let a=+m[1], b=+m[2], y=+m[3]; if(y<100) y+=2000;
+    let day=a, mon=b;                                            // default day-first (NG)
+    if(b>12 && a<=12){ day=b; mon=a; }                          // looks like month-first
+    return new Date(y, mon-1, day, 12, 0, 0);
+  }
+  const d=new Date(s);                                           // last resort
+  return isNaN(d)?null:d;
+}
+
+function computeSpend(){
+  const purchases=(state.purchases||[]).slice().sort((a,b)=>{
+    const da=parseDate(a.date), db=parseDate(b.date);
+    if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1;
+    return da-db;
+  });
+  const tariff=state.tariff||CONFIG.TARIFF;
+  const daily=(state.power&&state.power.daily)||{};
+  const now=new Date();
+  const pDate=p=>parseDate(p.date);
+  const unitsOf=p=>p.units||p.amount/tariff;
+  const minsBetween=(from,to)=>{let m=0;for(const k in daily){const d=new Date(k+'T12:00:00');if(d>=from&&d<to)m+=daily[k];}return m;};
+
+  const total=purchases.reduce((a,p)=>a+p.amount,0);
+  const totalUnits=purchases.reduce((a,p)=>a+unitsOf(p),0);
+  const totalPowerMins=Object.values(daily).reduce((a,b)=>a+b,0);
+
+  const d30=new Date(now); d30.setDate(now.getDate()-30);
+  const last30=purchases.filter(p=>{ const d=pDate(p); return d && d>=d30; });
+  const spend30=last30.reduce((a,p)=>a+p.amount,0);
+  const units30=last30.reduce((a,p)=>a+unitsOf(p),0);
+  const powerMins30=minsBetween(d30,new Date(now.getTime()+86400000));
+  const powerHrs30=powerMins30/60;
+  const gridHrsPerDay30=powerHrs30/30;
+
+  const dated=purchases.map(pDate).filter(Boolean).sort((a,b)=>a-b);
+  let spanDays=1, dailyRate=0, rateOk=false;
+  if(dated.length){
+    spanDays=Math.max(1,Math.round((now-dated[0])/86400000));
+    const coveredDays=Math.min(30,Math.max(1,spanDays));
+    dailyRate=spend30/coveredDays;
+    rateOk=dated.length>=2 && spanDays>=3 && dailyRate>0;
+  }
+
+  const costPerGridHr = (spend30>0 && powerHrs30>0.5) ? spend30/powerHrs30 : null;
+  const enoughForDraw = totalPowerMins>1800 && purchases.length>=2; // ≥30h grid logged
+  const avgDrawKw = enoughForDraw ? totalUnits/(totalPowerMins/60) : null;
+  const lastsDays = rateOk ? CONFIG.REF_TOPUP/dailyRate : null;
+
+  return {
+    has:purchases.length>0, count:purchases.length, count30:last30.length,
+    tariff, total, totalUnits, spend30, units30,
+    powerHrs30, gridHrsPerDay30, dailyRate, rateOk, lastsDays,
+    costPerGridHr, avgDrawKw,
+    recent:purchases.slice(-4).reverse()
+  };
+}
+
+function spendHTML(){
+  if(!state.pin){
+    return `
+    <div class="card spend-card locked">
+      <div class="spend-head">
+        <div class="card-label" style="margin-bottom:0">Electricity Spend</div>
+        <div class="spend-lockpill">Private</div>
+      </div>
+      <div class="spend-grid" aria-hidden="true">
+        <div class="spend-sub"><div class="card-label">Spent · 30 days</div><div class="card-value">₦48,500</div></div>
+        <div class="spend-sub"><div class="card-label">Per day</div><div class="card-value">₦1,610</div></div>
+        <div class="spend-sub"><div class="card-label">Per grid-hour</div><div class="card-value">₦138</div></div>
+        <div class="spend-sub"><div class="card-label">Avg draw</div><div class="card-value">0.9<span class="unit">kW</span></div></div>
+      </div>
+      <div class="lock-overlay">
+        <div class="lock-glyph">🔒</div>
+        <div class="lock-title">Spend is private</div>
+        <div class="lock-sub">Enter your PIN to view and log top-ups</div>
+        <div class="pin-row">
+          <input id="pinInput" class="pin-input" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off">
+          <button id="pinBtn" class="btn">Unlock</button>
+        </div>
+        <div id="pinErr" class="pin-err"></div>
+      </div>
+    </div>`;
+  }
+
+  const head=`
+      <div class="spend-head">
+        <div class="card-label" style="margin-bottom:0">Electricity Spend</div>
+        <div class="spend-actions">
+          <button id="addBtn" class="btn">+ Log a top-up</button>
+          <button id="lockBtn" class="btn-ghost">Hide</button>
+        </div>
+      </div>`;
+
+  const s=computeSpend();
+  if(!s.has){
+    return `<div class="card spend-card">${head}<div class="spend-empty">No top-ups logged yet. Tap &ldquo;Log a top-up&rdquo; to add your first one — insights appear here once there's data.</div></div>`;
+  }
+
+  const naira=n=>CONFIG.CURRENCY+Math.round(n).toLocaleString('en-GB');
+  const card=(label,value,note)=>`<div class="spend-sub"><div class="card-label">${label}</div><div class="card-value">${value}</div>${note||''}</div>`;
+
+  const c1=card('Spent · 30 days', naira(s.spend30), `<span class="card-note note-dim">${s.count30} top-up${s.count30===1?'':'s'}</span>`);
+  const c2=s.rateOk
+    ? card('Per day', naira(s.dailyRate), `<span class="card-note note-blue">${CONFIG.CURRENCY}${Math.round(CONFIG.REF_TOPUP/1000)}k ≈ ${Math.round(s.lastsDays)}d</span>`)
+    : card('Per day', '—', `<span class="card-note note-dim">A few more top-ups</span>`);
+  const c3=s.costPerGridHr
+    ? card('Per grid-hour', naira(s.costPerGridHr), `<span class="card-note note-dim">~${s.gridHrsPerDay30.toFixed(1)}h NEPA/day</span>`)
+    : card('Per grid-hour', '—', `<span class="card-note note-dim">No recent top-ups</span>`);
+  const c4=s.avgDrawKw
+    ? card('Avg draw', `${s.avgDrawKw.toFixed(1)}<span class="unit">kW</span>`, `<span class="card-note note-green">while power's on</span>`)
+    : card('Avg draw', '—', `<span class="card-note note-dim">Collecting…</span>`);
+
+  let narr=`Over the last 30 days you've topped up <strong>${naira(s.spend30)}</strong> — about <strong>${Math.round(s.units30)} units</strong>.`;
+  if(s.costPerGridHr && s.gridHrsPerDay30>0){
+    narr+=` NEPA ran roughly <strong>${s.gridHrsPerDay30.toFixed(1)} h/day</strong> in that window, so each real hour of grid power costs you about <strong>${naira(s.costPerGridHr)}</strong>.`;
+  }
+  if(s.rateOk){
+    narr+=` At this pace, a <strong>${CONFIG.CURRENCY}${CONFIG.REF_TOPUP.toLocaleString('en-GB')}</strong> top-up lasts about <strong>${Math.round(s.lastsDays)} days</strong>.`;
+  }
+
+  const recent=s.recent.map(p=>{
+    const dt=parseDate(p.date);
+    const d=dt?dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Undated';
+    return `<div class="spend-recent-row"><span><strong>${d}</strong></span><span>${naira(p.amount)} · ${Math.round(p.units||p.amount/s.tariff)} units</span></div>`;
+  }).join('');
+
+  return `<div class="card spend-card">${head}
+    <div class="spend-grid">${c1}${c2}${c3}${c4}</div>
+    <div class="spend-narr">${narr}</div>
+    <div class="spend-recent">${recent}</div>
+  </div>`;
+}
+
+function bindSpend(){
+  ensureModal();
+  const pinBtn=document.getElementById('pinBtn');
+  if(pinBtn){
+    pinBtn.onclick=tryUnlock;
+    const inp=document.getElementById('pinInput');
+    if(inp) inp.onkeydown=e=>{ if(e.key==='Enter') tryUnlock(); };
+  }
+  const addBtn=document.getElementById('addBtn');
+  if(addBtn) addBtn.onclick=openModal;
+  const lockBtn=document.getElementById('lockBtn');
+  if(lockBtn) lockBtn.onclick=()=>{ state.pin=null; state.purchases=null; try{sessionStorage.removeItem('np_pin');}catch(e){} render(state.power); };
+}
+
+async function tryUnlock(){
+  const inp=document.getElementById('pinInput');
+  const err=document.getElementById('pinErr');
+  const pin=(inp.value||'').trim();
+  if(!pin) return;
+  if(err) err.textContent='Checking…';
+  const data=await fetchPurchases(pin);
+  if(data&&data.ok){
+    state.pin=pin; state.purchases=data.purchases; state.tariff=data.tariff||CONFIG.TARIFF;
+    try{ sessionStorage.setItem('np_pin',pin); }catch(e){}
+    render(state.power);
+  } else if(data&&data.error==='bad_pin'){
+    if(err) err.textContent='Wrong PIN — try again.'; inp.value=''; inp.focus();
+  } else {
+    if(err) err.textContent='Could not reach the server. Try again.';
+  }
+}
+
+function ensureModal(){
+  if(document.getElementById('npModal')) return;
+  const m=document.createElement('div');
+  m.id='npModal'; m.className='modal-backdrop'; m.style.display='none';
+  m.innerHTML=`
+    <div class="modal">
+      <div class="modal-title">Log a top-up</div>
+      <label class="modal-label" for="mDate">Date</label>
+      <input id="mDate" type="date" class="modal-input">
+      <label class="modal-label" for="mAmount">Amount (₦)</label>
+      <input id="mAmount" type="number" inputmode="numeric" min="0" step="50" class="modal-input" placeholder="e.g. 20000">
+      <div id="mUnits" class="modal-units">≈ — units</div>
+      <div id="mErr" class="modal-err"></div>
+      <div class="modal-btns">
+        <button id="mCancel" class="btn-ghost">Cancel</button>
+        <button id="mSave" class="btn">Save top-up</button>
+      </div>
+    </div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click',e=>{ if(e.target===m) closeModal(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && m.style.display!=='none') closeModal(); });
+  const amt=m.querySelector('#mAmount');
+  amt.addEventListener('input',()=>{
+    const v=parseFloat(amt.value)||0; const t=state.tariff||CONFIG.TARIFF;
+    document.getElementById('mUnits').textContent = v>0 ? `≈ ${(v/t).toFixed(1)} units  (@ ${CONFIG.CURRENCY}${t}/unit)` : '≈ — units';
+  });
+  m.querySelector('#mCancel').onclick=closeModal;
+  m.querySelector('#mSave').onclick=saveModal;
+}
+
+function openModal(){
+  ensureModal();
+  const m=document.getElementById('npModal');
+  const d=new Date();
+  const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  document.getElementById('mDate').value=iso;
+  document.getElementById('mAmount').value='';
+  document.getElementById('mUnits').textContent='≈ — units';
+  document.getElementById('mErr').textContent='';
+  m.style.display='flex';
+  setTimeout(()=>document.getElementById('mAmount').focus(),50);
+}
+function closeModal(){ const m=document.getElementById('npModal'); if(m) m.style.display='none'; }
+
+async function saveModal(){
+  const date=document.getElementById('mDate').value;
+  const amount=parseFloat(document.getElementById('mAmount').value);
+  const err=document.getElementById('mErr');
+  const save=document.getElementById('mSave');
+  if(!date){ err.textContent='Pick a date.'; return; }
+  if(!amount||amount<=0){ err.textContent='Enter a valid amount.'; return; }
+  save.disabled=true; save.textContent='Saving…'; err.textContent='';
+  const res=await submitPurchase(date,amount);
+  save.disabled=false; save.textContent='Save top-up';
+  if(res.ok){ closeModal(); render(state.power); }
+  else { err.textContent='Could not confirm the save. Check your connection and try again.'; }
+}
+
+let cD,cW,cE,cV;
+function render(s){
+  const{isOn,sinceMins,rows,todayMins,weekMins,monthMins,avgMins,last7,dowAvg,bestDow,hourMins,peakH}=s;
+  document.body.classList.toggle('state-off',!isOn);
+  $('status').hidden=false;
+  $('status').innerHTML=`<div class="live-dot ${isOn?'on':''}"></div>${isOn?'NEPA on':'No power'}`;
+
+  const todayNote=avgMins>0?(todayMins>=avgMins?`<span class="card-note note-green">Above avg</span>`:`<span class="card-note note-red">Below avg</span>`):`<span class="card-note note-dim">Early days</span>`;
+  const avgH=avgMins/60;
+  const avgNote=avgH>=12?`<span class="card-note note-green">Good</span>`:avgH>=6?`<span class="card-note note-blue">Moderate</span>`:avgMins>0?`<span class="card-note note-red">Low</span>`:`<span class="card-note note-dim">Collecting…</span>`;
+
+  const evHTML=[...rows].reverse().slice(0,10).map(r=>{
+    const on=r.event==='ON';
+    const dur=r.duration>0?(on?`Was off for <strong>${fmtMins(r.duration)}</strong>`:`Was on for <strong>${fmtMins(r.duration)}</strong>`):'—';
+    return`<div class="event-row"><div class="event-pip ${on?'pip-on':'pip-off'}"></div><div class="event-label">${on?'Light came on':'Light went off'}</div><div class="event-time">${fmtTime(r.date)}</div><div class="event-dur">${dur}</div></div>`;
+  }).join('');
+
+  const mxH=Math.max(...hourMins,1);
+  const hourHTML=hourMins.map((v,i)=>{
+    const pct=v/mxH, h=Math.max(3,Math.round(pct*58)), op=(0.18+pct*0.82).toFixed(2);
+    return`<div class="hour-col"><div class="hour-fill" style="height:${h}px;opacity:${op}"></div><div class="hour-tick">${i%6===0?fmt12(i):''}</div></div>`;
+  }).join('');
+
+  const peak=hourMins.some(v=>v>0)?`Usually peaks <strong>${fmt12(peakH)}–${fmt12(peakH+1)}</strong>`:`Check back soon`;
+
+  document.getElementById('app').innerHTML=`
+    ${staleHTML()}
+    <section class="hero" id="overview">
+      <div class="hero-display">${isOn?'Light is':'No light'} <span class="ital">${isOn?'on.':'right now.'}</span></div>
+      <div class="hero-sub">${isOn?'Power on for':'No power for'} ${fmtMins(sinceMins)}</div>
+    </section>
+    <div class="stats-grid">
+      <div class="card"><div class="card-label">Today</div><div class="card-value">${Math.floor(todayMins/60)}<span class="unit">h ${Math.round(todayMins%60)}m</span></div>${todayNote}</div>
+      <div class="card"><div class="card-label">This Week</div><div class="card-value">${Math.floor(weekMins/60)}<span class="unit">h</span></div><span class="card-note note-dim">7-day total</span></div>
+      <div class="card"><div class="card-label">This Month</div><div class="card-value">${Math.floor(monthMins/60)}<span class="unit">h</span></div><span class="card-note note-dim">Month total</span></div>
+      <div class="card"><div class="card-label">Daily Average</div><div class="card-value">${Math.floor(avgMins/60)}<span class="unit">h ${Math.round(avgMins%60)}m</span></div>${avgNote}</div>
+    </div>
+    <div class="charts-row" id="trends">
+      <div class="card chart-card"><div class="card-label">Last 7 Days — Hours of Power</div><div class="chart-box"><canvas id="cD"></canvas></div></div>
+      <div class="card chart-card"><div class="card-label">Average by Day of Week</div><div class="chart-box"><canvas id="cW"></canvas></div></div>
+    </div>
+    <div class="card hour-card" id="hours">
+      <div class="hour-header"><div class="card-label" style="margin-bottom:0">Power by Hour of Day</div><div class="hour-insight">${peak}</div></div>
+      <div class="hour-track">${hourHTML}</div>
+    </div>
+    <section id="energy">${energyHTML()}</section>
+    <section id="voltage">${voltageHTML()}</section>
+    <section id="spend">${spendHTML()}</section>
+    <div class="card events-card" id="events">
+      <div class="events-header"><div class="card-label" style="margin-bottom:0">Recent Events</div><div class="events-count">${rows.length} total logged</div></div>
+      ${evHTML||'<div style="color:var(--text-2);font-size:0.85rem;padding:16px 0">No events yet.</div>'}
+    </div>
+  `;
+
+  document.getElementById('upd').textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  bindSpend();
+
+  const css=getComputedStyle(document.body), v=n=>css.getPropertyValue(n).trim();
+  const bc=v('--accent'), bd=v('--accent-dim'), tc=v('--text-2'), gc=v('--border');
+  Chart.defaults.color=tc; Chart.defaults.font.family="'Syne',sans-serif"; Chart.defaults.font.size=11;
+  if(cD)cD.destroy(); if(cW)cW.destroy(); if(cE){cE.destroy();cE=null;} if(cV){cV.destroy();cV=null;}
+  if(document.getElementById('cV')) cV=drawVoltage(bc,bd,gc,tc);
+
+  cD=new Chart(document.getElementById('cD'),{type:'bar',data:{labels:last7.map(d=>d.label),datasets:[{data:last7.map(d=>+(d.mins/60).toFixed(1)),backgroundColor:last7.map((_,i)=>i===6?bc:bd),borderRadius:7,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw+'h'}}},scales:{x:{grid:{display:false},border:{display:false}},y:{grid:{color:gc},border:{display:false},ticks:{callback:v=>v+'h'},min:0}}}});
+  cW=new Chart(document.getElementById('cW'),{type:'bar',data:{labels:DAYS,datasets:[{data:dowAvg.map(v=>+(v/60).toFixed(1)),backgroundColor:dowAvg.map((_,i)=>i===bestDow?bc:bd),borderRadius:6,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw+'h avg'}}},scales:{x:{grid:{color:gc},border:{display:false},ticks:{callback:v=>v+'h'}},y:{grid:{display:false},border:{display:false}}}}});
+
+  if(document.getElementById('cE')){
+    const days=computeEnergy(state.energy).last7;
+    cE=new Chart(document.getElementById('cE'),{type:'bar',data:{labels:days.map(d=>d.label),datasets:[{data:days.map(d=>+d.kwh.toFixed(3)),backgroundColor:days.map((_,i)=>i===6?bc:bd),borderRadius:7,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw+' kWh'}}},scales:{x:{grid:{display:false},border:{display:false}},y:{grid:{color:gc},border:{display:false},ticks:{callback:v=>v+' kWh'},min:0,suggestedMax:0.1}}}});
+  }
+}
+
+// Redraw only when something other than the live reading has changed, or once a minute.
+let drawn='', drawnAt=0;
+function draw(){
+  const {energy,...rest}=state;
+  const key=JSON.stringify([rest.power.rows,rest.health&&rest.health.stale,rest.voltage,energy&&energy.hours,energy&&!!computeEnergy(energy).live,rest.pin,rest.purchases]);
+  const typing=document.activeElement&&document.activeElement.id==='pinInput';
+  if((key!==drawn||Date.now()-drawnAt>60000)&&!typing){
+    if(drawn) Chart.defaults.animation=false;
+    drawn=key; drawnAt=Date.now();
+    render(state.power);
+    return;
+  }
+  // Otherwise just refresh the two "Right now" tiles.
+  const fresh=document.createElement('div');
+  fresh.innerHTML=energyHTML()+voltageHTML();
+  const tiles=fresh.querySelectorAll('.spend-grid > :first-child');
+  ['energy','voltage'].forEach((id,i)=>{
+    const old=document.querySelector(`#${id} .spend-grid > :first-child`);
+    if(old&&tiles[i]&&old.innerHTML!==tiles[i].innerHTML) old.innerHTML=tiles[i].innerHTML;
+  });
+  $('upd').textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+
+async function load(){
+  try{
+    const extras=Promise.all([fetchJSON('/energy'),fetchJSON('/health'),fetchJSON('/voltage')]);
+    const r=await fetch(API+'/events');
+    if(!r.ok) throw new Error('events: HTTP '+r.status);
+    const rows=parseEvents((await r.json()).events);
+    [state.energy,state.health,state.voltage]=await extras;
+    state.power=compute(rows);
+    if(state.pin){
+      const pdata=await fetchPurchases(state.pin);
+      if(pdata&&pdata.ok){ state.purchases=pdata.purchases; state.tariff=pdata.tariff||state.tariff; }
+      else if(pdata&&pdata.error==='bad_pin'){ state.pin=null; try{sessionStorage.removeItem('np_pin');}catch(e){} }
+    }
+    draw();
+    $('live').textContent='Live · updates every 5 seconds';
+  }
+  catch(e){
+    // Keep showing the last good data through a short hiccup.
+    if(!drawn) document.getElementById('app').innerHTML='<div class="loading"><div>Couldn\'t reach the data. Trying again…</div></div>';
+    $('live').textContent='Connection lost · trying again';
+    console.error(e);
+  }
+  setTimeout(load,REFRESH_MS);
+}
+load();
+</script>
+</body>
+</html>

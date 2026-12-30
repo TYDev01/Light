@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Runs the tracker and dashboard in the background, and starts them with the computer.
+# Linux with systemd. Safe to run more than once.
+#
+#   service/install.sh                    Postgres already starts by itself
+#   service/install.sh /path/to/pgdata    also start your own Postgres from that data folder
+#
+# Undo: systemctl --user disable --now nepa-tracker nepa-server nepa-db
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+pgdata="${1:-}"
+services=(nepa-server nepa-tracker)
+after=""
+
+[ -x "$root/.venv/bin/python" ] || { echo "No .venv found: do Step 3 of the README first." >&2; exit 1; }
+[ -f "$root/.env" ] || { echo "No .env found: do Step 3 of the README first." >&2; exit 1; }
+mkdir -p "$units"
+
+if [ -n "$pgdata" ]; then
+  pgdata="$(cd "$pgdata" && pwd)"
+  postgres="/usr/lib/postgresql/$(cat "$pgdata/PG_VERSION")/bin/postgres"
+  [ -x "$postgres" ] || postgres="$(command -v postgres)"
+  cat > "$units/nepa-db.service" <<UNIT
+[Unit]
+Description=Up NEPA? database
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+ExecStart="$postgres" -D "$pgdata"
+ExecReload=/bin/kill -HUP \$MAINPID
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+UNIT
+  services=(nepa-db "${services[@]}")
+fi
+[ -f "$units/nepa-db.service" ] && after=$'After=nepa-db.service\nWants=nepa-db.service'
+
+unit() {  # name, description, script
+  cat > "$units/$1.service" <<UNIT
+[Unit]
+Description=$2
+$after
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=$root
+Environment=PYTHONUNBUFFERED=1
+ExecStart="$root/.venv/bin/python" "$root/$3"
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target
+UNIT
+}
+unit nepa-server  "Up NEPA? dashboard" server/app.py
+unit nepa-tracker "Up NEPA? tracker"   tracker/nepa_tracker.py
+
+systemctl --user daemon-reload
+systemctl --user enable "${services[@]}"
+systemctl --user restart "${services[@]}"
+
+# Without this, they only start once you log in.
+if ! loginctl enable-linger "$USER"; then
+  echo "To start before you log in, run: sudo loginctl enable-linger $USER"
+fi
+echo "Running. Logs: journalctl --user -u nepa-tracker -f"
