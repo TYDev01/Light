@@ -409,6 +409,7 @@ def recover_state():
 
 def main():
     print("NEPA Tracker running...")
+    alerts.remember("~/.local/share/nepa-tracker/unsent-alerts.json")
     migrate.apply(DATABASE_URL)
     last_state, last_change_time = recover_state()
     last_ok = last_check()

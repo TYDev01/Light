@@ -61,6 +61,7 @@ public-nepa-tracker/
 │   ├── nepa_tracker.py       ← checks the plug and logs changes
 │   ├── local_plug.py         ← reads the plug over Wi-Fi
 │   ├── migrate.py            ← applies new migrations
+│   ├── names.py              ← finds internet addresses when the router can't
 │   ├── backup.py             ← saves a daily copy of the database
 │   └── alerts.py             ← optional Telegram alerts
 ├── web/                      ← the dashboard + its API (Next.js, TypeScript)

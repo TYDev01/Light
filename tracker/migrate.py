@@ -10,6 +10,8 @@ from pathlib import Path
 
 import psycopg
 
+import db
+
 FOLDER = Path(__file__).resolve().parent.parent / "migrations"
 LOCK = 736_372_001  # any fixed number: stops two copies migrating at once
 
@@ -20,7 +22,9 @@ def apply(database_url, folder=FOLDER):
     if not files:
         raise RuntimeError(f"No migrations found in {folder}")
     applied = []
-    with psycopg.connect(database_url, autocommit=True, options="-c client_min_messages=warning") as conn:
+    with psycopg.connect(
+        database_url, autocommit=True, options="-c client_min_messages=warning", **db.address(database_url)
+    ) as conn:
         conn.execute("SELECT pg_advisory_lock(%s)", (LOCK,))  # released when the connection closes
         conn.execute(
             "CREATE TABLE IF NOT EXISTS schema_migrations ("
