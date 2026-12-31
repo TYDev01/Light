@@ -6,6 +6,7 @@ import { CONFIG } from "@/lib/config";
 import { dayKey, money, shortDate } from "@/lib/format";
 import { computeSpend } from "@/lib/spend";
 import type { Purchase } from "@/lib/types";
+import { SecretInput } from "./SecretInput";
 import { Empty, Note, Panel, Tile } from "./ui";
 
 /** Set once the right PIN has been entered. */
@@ -47,7 +48,7 @@ function Locked({ onUnlock }: { onUnlock: (unlocked: Unlocked) => void }) {
         <div className="lock-title">Spend is private</div>
         <div className="lock-sub">Enter your PIN to view and log top-ups</div>
         <form className="pin-row" onSubmit={unlock}>
-          <input ref={input} className="pin-input" type="password" inputMode="numeric" maxLength={6} placeholder="PIN"
+          <SecretInput name="PIN" ref={input} className="pin-input" inputMode="numeric" maxLength={6} placeholder="PIN"
             aria-label="PIN" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} />
           <button className="btn" type="submit">Unlock</button>
         </form>
