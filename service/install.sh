@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Runs the tracker and dashboard in the background, and starts them with the computer.
+# Runs the tracker and dashboard in the background, starts them with the computer, and
+# backs up the database every day.
 # Linux with systemd. Safe to run more than once.
 #
 #   service/install.sh                    Postgres already starts by itself
 #   service/install.sh /path/to/pgdata    also start your own Postgres from that data folder
 #
-# Undo: systemctl --user disable --now nepa-tracker nepa-server nepa-db
+# Undo: systemctl --user disable --now nepa-tracker nepa-server nepa-db nepa-backup.timer
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -67,7 +68,33 @@ UNIT
 unit nepa-server  "Up NEPA? dashboard" "$node" web/start.mjs
 unit nepa-tracker "Up NEPA? tracker"   "$root/.venv/bin/python" tracker/nepa_tracker.py
 
+# Persistent: if the computer was off at that time, it runs at the next start.
+cat > "$units/nepa-backup.service" <<UNIT
+[Unit]
+Description=Up NEPA? database backup
+$after
+
+[Service]
+Type=oneshot
+TimeoutStartSec=infinity
+WorkingDirectory=$root
+Environment=PYTHONUNBUFFERED=1
+ExecStart="$root/.venv/bin/python" "$root/tracker/backup.py"
+UNIT
+cat > "$units/nepa-backup.timer" <<UNIT
+[Unit]
+Description=Up NEPA? daily database backup
+
+[Timer]
+OnCalendar=*-*-* 03:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
 systemctl --user daemon-reload
+systemctl --user enable --now nepa-backup.timer
 systemctl --user enable "${services[@]}"
 systemctl --user restart "${services[@]}"
 

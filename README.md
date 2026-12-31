@@ -61,6 +61,7 @@ public-nepa-tracker/
 │   ├── nepa_tracker.py       ← checks the plug and logs changes
 │   ├── local_plug.py         ← reads the plug over Wi-Fi
 │   ├── migrate.py            ← applies new migrations
+│   ├── backup.py             ← saves a daily copy of the database
 │   └── alerts.py             ← optional Telegram alerts
 ├── web/                      ← the dashboard + its API (Next.js, TypeScript)
 │   ├── app/api/              ← what the dashboard and widget read
@@ -208,7 +209,7 @@ pass that folder and it's started too: `service/install.sh /path/to/pgdata`.
 - After changing `.env` or the tracker: `systemctl --user restart nepa-tracker nepa-server`
 - After changing the dashboard: `npm run build` in `web/`, then `systemctl --user restart nepa-server`
 - After updating Node.js: run `service/install.sh` again, because it remembers where Node.js is
-- Undo: `systemctl --user disable --now nepa-tracker nepa-server nepa-db`
+- Undo: `systemctl --user disable --now nepa-tracker nepa-server nepa-db nepa-backup.timer`
 
 If the worker stops checking the plug, the dashboard says so at the top.
 
@@ -304,7 +305,12 @@ to renew it** before it expires — this is the single most common way these set
 - **If the plug loses power or Wi-Fi**, it reads as "offline" — which is exactly what you want during
 an outage, but means the tracker depends on your router staying up on backup power.
 - **Re-pairing the plug** keeps the same Device ID, so you usually don't need to touch the worker.
-- **Back up the database** now and then: `pg_dump "$DATABASE_URL" > backup.sql`.
+- **The database is backed up every day at 3am** once you've run `service/install.sh`, or at the next start if the
+computer was off. The newest 30 copies stay in `~/.local/share/nepa-backups/daily`; change that with `BACKUP_DIR` and
+`BACKUP_KEEP` in `.env`. If backups keep failing for an hour, you get a Telegram alert.
+  - Back up now: `systemctl --user start nepa-backup`
+  - Restore one (this replaces what's in the database, so stop the worker first):
+    `pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" FILE`
 
 None of this is hard. It's just real. Budget a few minutes a month.
 
