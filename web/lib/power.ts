@@ -9,12 +9,27 @@ export function computePower(events: PowerEvent[], now: Date) {
   const isOn = last?.event === "ON";
   const sinceMins = last ? (now.getTime() - Date.parse(last.at)) / 60000 : 0;
 
-  // An OFF event closes a spell of power, counted on the day it ended.
+  // Each spell of power is split at every hour, so one that runs past midnight counts towards both days.
   const daily: Record<string, number> = {};
-  const add = (key: string, mins: number) => { daily[key] = (daily[key] ?? 0) + mins; };
-  for (const e of events) if (e.event === "OFF") add(dayKey(new Date(e.at)), e.duration);
+  const hourMins = Array<number>(24).fill(0);
+  const addSpell = (start: number, end: number) => {
+    for (let at = start; at < end; ) {
+      const d = new Date(at);
+      const nextHour = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime();
+      const until = Math.min(nextHour > at ? nextHour : at + 3600_000, end);
+      const mins = (until - at) / 60000;
+      const key = dayKey(d);
+      daily[key] = (daily[key] ?? 0) + mins;
+      hourMins[d.getHours()] += mins;
+      at = until;
+    }
+  };
+  // An OFF event closes a spell and says how long it lasted.
+  for (const e of events) {
+    if (e.event === "OFF" && e.duration > 0) addSpell(Date.parse(e.at) - e.duration * 60000, Date.parse(e.at));
+  }
+  if (isOn && last) addSpell(Date.parse(last.at), now.getTime());
   const today = dayKey(now);
-  if (isOn) add(today, sinceMins);
 
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -33,21 +48,6 @@ export function computePower(events: PowerEvent[], now: Date) {
     const days = byDay.filter((d) => d.day.getDay() === weekday);
     return days.length ? days.reduce((total, d) => total + d.mins, 0) / days.length : 0;
   });
-
-  const hourMins = Array<number>(24).fill(0);
-  const spread = (start: number, end: number) => {
-    for (let at = start; at < end; ) {
-      const d = new Date(at);
-      const nextHour = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime();
-      const until = Math.min(nextHour > at ? nextHour : at + 3600_000, end);
-      hourMins[d.getHours()] += (until - at) / 60000;
-      at = until;
-    }
-  };
-  for (const e of events) {
-    if (e.event === "OFF" && e.duration > 0) spread(Date.parse(e.at) - e.duration * 60000, Date.parse(e.at));
-  }
-  if (isOn && last) spread(Date.parse(last.at), now.getTime());
 
   return {
     isOn,

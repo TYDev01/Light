@@ -52,6 +52,18 @@ describe("computePower", () => {
     const p = computePower([ev("2026-12-30T01:30:00", "OFF", 180)], at("2026-12-30T12:00:00"));
     expect([22, 23, 0, 1].map((h) => p.hourMins[h])).toEqual([30, 60, 60, 30]);
   });
+  it("counts a spell across midnight towards both days", () => {
+    const p = computePower([ev("2026-12-31T00:23:00", "OFF", 191)], at("2026-12-31T08:00:00"));
+    expect(p.todayMins).toBe(23);
+    expect(p.last7[5].mins).toBe(168);
+    expect(p.weekMins).toBe(191);
+    const on = computePower([ev("2026-12-28T23:00:00", "ON", 5)], at("2026-12-30T01:00:00")); // still on, two midnights later
+    expect(on.last7.slice(4).map((d) => d.mins)).toEqual([60, 1440, 60]);
+  });
+  it("leaves out hours before Monday and before the 1st", () => {
+    expect(computePower([ev("2026-12-28T01:00:00", "OFF", 180)], at("2026-12-30T12:00:00")).weekMins).toBe(60);
+    expect(computePower([ev("2027-01-01T00:20:00", "OFF", 50)], at("2027-01-01T12:00:00")).monthMins).toBe(20);
+  });
 });
 
 it("groups energy by local day and month", () => {
