@@ -12,6 +12,6 @@ export function GET(request: Request) {
       "SELECT last_ok, now() - last_ok > make_interval(secs => $1) AS stale FROM tracker_status",
       [env.staleSecs],
     );
-    return json<HealthResponse>({ last_ok: row?.last_ok.toISOString() ?? null, stale: row?.stale ?? true });
+    return json<HealthResponse>({ last_ok: row?.last_ok.toISOString() ?? null, stale: row?.stale ?? true, version: env.version });
   });
 }

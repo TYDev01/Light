@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   if (!signedIn((await cookies()).get(COOKIE)?.value)) redirect("/login");
-  return <DashboardProvider canSignOut={!!env.password}>{children}</DashboardProvider>;
+  return <DashboardProvider canSignOut={!!env.password} version={env.version}>{children}</DashboardProvider>;
 }

@@ -32,6 +32,8 @@ export const env = {
   get tariff() { return number("TARIFF", 67.5); },
   get voltLow() { return number("VOLT_LOW", 198); },
   get voltHigh() { return number("VOLT_HIGH", 253); },
+  /** The build that is running, set by start.mjs. Empty in development, where Next.js reloads by itself. */
+  get version() { return process.env.APP_VERSION ?? ""; },
   /** With no check of the plug for this long, the tracker counts as stopped. */
   get staleSecs() { return Math.max(300, 3 * number("POLL_INTERVAL", 60)); },
 };

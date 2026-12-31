@@ -14,7 +14,7 @@ export type EnergyResponse = {
 export type VoltageSlot = { at: string; avg: number; min: number; max: number };
 export type VoltageResponse = { slots: VoltageSlot[]; low: number; high: number };
 
-export type HealthResponse = { last_ok: string | null; stale: boolean };
+export type HealthResponse = { last_ok: string | null; stale: boolean; version: string };
 
 export type Purchase = { date: string; amount: number; units: number };
 export type PurchasesResponse =

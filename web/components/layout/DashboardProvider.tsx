@@ -6,6 +6,7 @@ import { CONFIG } from "@/lib/config";
 import { clock } from "@/lib/format";
 import { computePower, type PowerStats } from "@/lib/power";
 import type { EnergyResponse, EventsResponse, HealthResponse, PowerEvent, Purchase, VoltageResponse } from "@/lib/types";
+import { useAutoReload } from "@/lib/use-auto-reload";
 import { Shell } from "./Shell";
 import { StaleBanner } from "./StaleBanner";
 
@@ -75,8 +76,11 @@ function useLiveData() {
 }
 
 /** Keeps the data and the unlocked PIN while moving between pages, and draws the frame around them. */
-export function DashboardProvider({ canSignOut, children }: { canSignOut: boolean; children: ReactNode }) {
+export function DashboardProvider({ canSignOut, version, children }: {
+  canSignOut: boolean; version: string; children: ReactNode;
+}) {
   const { data, failing } = useLiveData();
+  useAutoReload(version, data?.health?.version, data?.at);
   const [unlocked, setUnlocked] = useState<Unlocked | null>(null);
   const pin = useRef<string | null>(null);
 
