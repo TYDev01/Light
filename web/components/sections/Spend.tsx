@@ -5,12 +5,9 @@ import { addPurchase, getPurchases } from "@/lib/api";
 import { CONFIG } from "@/lib/config";
 import { dayKey, money, shortDate } from "@/lib/format";
 import { computeSpend } from "@/lib/spend";
-import type { Purchase } from "@/lib/types";
-import { SecretInput } from "./SecretInput";
-import { Empty, Note, Panel, Tile } from "./ui";
-
-/** Set once the right PIN has been entered. */
-export type Unlocked = { pin: string; tariff: number; purchases: Purchase[] };
+import { useDashboard, type Unlocked } from "../layout/DashboardProvider";
+import { SecretInput } from "../ui/SecretInput";
+import { Empty, Note, Panel, Tile } from "../ui/cards";
 
 function Locked({ onUnlock }: { onUnlock: (unlocked: Unlocked) => void }) {
   const [pin, setPin] = useState("");
@@ -155,27 +152,23 @@ function Summary({ unlocked, daily, now }: { unlocked: Unlocked; daily: Record<s
   );
 }
 
-export function Spend({ unlocked, onChange, daily, now }: {
-  unlocked: Unlocked | null;
-  onChange: (unlocked: Unlocked | null) => void;
-  daily: Record<string, number>;
-  now: Date;
-}) {
+export function Spend() {
+  const { unlocked, changeUnlocked, power: { daily }, now } = useDashboard();
   const [adding, setAdding] = useState(false);
-  if (!unlocked) return <Locked onUnlock={onChange} />;
+  if (!unlocked) return <Locked onUnlock={changeUnlocked} />;
   return (
     <>
       <Panel title="Electricity Spend" className="spend-card" action={
         <div className="spend-actions">
           <button className="btn" type="button" onClick={() => setAdding(true)}>+ Log a top-up</button>
-          <button className="btn-ghost" type="button" onClick={() => { setAdding(false); onChange(null); }}>Hide</button>
+          <button className="btn-ghost" type="button" onClick={() => { setAdding(false); changeUnlocked(null); }}>Hide</button>
         </div>
       }>
         {unlocked.purchases.length > 0
           ? <Summary unlocked={unlocked} daily={daily} now={now} />
           : <Empty>No top-ups logged yet. Tap “Log a top-up” to add your first one — insights appear here once there&apos;s data.</Empty>}
       </Panel>
-      {adding && <TopUpDialog unlocked={unlocked} onSaved={onChange} onClose={() => setAdding(false)} />}
+      {adding && <TopUpDialog unlocked={unlocked} onSaved={changeUnlocked} onClose={() => setAdding(false)} />}
     </>
   );
 }

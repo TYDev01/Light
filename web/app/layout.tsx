@@ -18,14 +18,14 @@ import { CONFIG } from "@/lib/config";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: CONFIG.brand,
+  title: { default: CONFIG.brand, template: `%s · ${CONFIG.brand}` },
   description: "Live grid power, energy use and voltage at home",
 };
 export const viewport: Viewport = { themeColor: "#0C0E0F" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

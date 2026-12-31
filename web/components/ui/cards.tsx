@@ -44,3 +44,5 @@ export function Panel({ title, action, className = "energy-card", children }: {
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => <div className="spend-empty">{children}</div>;
+
+export const PageTitle = ({ children }: { children: ReactNode }) => <h1 className="page-title">{children}</h1>;

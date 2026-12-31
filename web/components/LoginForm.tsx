@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { signIn } from "@/lib/api";
 import { CONFIG } from "@/lib/config";
-import { SecretInput } from "./SecretInput";
+import { SecretInput } from "./ui/SecretInput";
 
 const MESSAGES: Record<string, string> = {
   bad_password: "Wrong password. Try again.",

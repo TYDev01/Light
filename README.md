@@ -64,8 +64,9 @@ public-nepa-tracker/
 │   ├── backup.py             ← saves a daily copy of the database
 │   └── alerts.py             ← optional Telegram alerts
 ├── web/                      ← the dashboard + its API (Next.js, TypeScript)
+│   ├── app/(dashboard)/      ← the overview, and one folder per other page
 │   ├── app/api/              ← what the dashboard and widget read
-│   ├── components/           ← what's on the page
+│   ├── components/           ← layout/ (frame and live data), sections/ (what's on each page), ui/ (shared pieces)
 │   └── lib/                  ← calculations, and config.ts to make it yours
 └── widget/
     └── nepa-widget.js        ← the iPhone widget

@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getJson, getPurchases, signOut } from "@/lib/api";
 import { CONFIG } from "@/lib/config";
-import { computePower } from "@/lib/power";
-import type { EnergyResponse, EventsResponse, HealthResponse, PowerEvent, VoltageResponse } from "@/lib/types";
-import { Energy, Events, Hours, Overview, StaleBanner, Trends, Voltage, updatedAt } from "./Sections";
+import { clock } from "@/lib/format";
+import { computePower, type PowerStats } from "@/lib/power";
+import type { EnergyResponse, EventsResponse, HealthResponse, PowerEvent, Purchase, VoltageResponse } from "@/lib/types";
 import { Shell } from "./Shell";
-import { Spend, type Unlocked } from "./Spend";
+import { StaleBanner } from "./StaleBanner";
 
 type Data = {
   at: Date;
@@ -16,6 +16,25 @@ type Data = {
   voltage: VoltageResponse | null;
   health: HealthResponse | null;
 };
+
+/** Set once the right PIN has been entered. */
+export type Unlocked = { pin: string; tariff: number; purchases: Purchase[] };
+
+type Dashboard = Omit<Data, "at"> & {
+  now: Date;
+  power: PowerStats;
+  unlocked: Unlocked | null;
+  changeUnlocked: (next: Unlocked | null) => void;
+};
+
+const DashboardContext = createContext<Dashboard | null>(null);
+
+/** The live data, for anything shown on a dashboard page. */
+export function useDashboard(): Dashboard {
+  const value = useContext(DashboardContext);
+  if (!value) throw new Error("useDashboard needs a DashboardProvider above it");
+  return value;
+}
 
 const PIN_KEY = "np_pin"; // kept for this browser tab only
 
@@ -55,7 +74,8 @@ function useLiveData() {
   return { data, failing };
 }
 
-export function Dashboard({ canSignOut }: { canSignOut: boolean }) {
+/** Keeps the data and the unlocked PIN while moving between pages, and draws the frame around them. */
+export function DashboardProvider({ canSignOut, children }: { canSignOut: boolean; children: ReactNode }) {
   const { data, failing } = useLiveData();
   const [unlocked, setUnlocked] = useState<Unlocked | null>(null);
   const pin = useRef<string | null>(null);
@@ -96,19 +116,12 @@ export function Dashboard({ canSignOut }: { canSignOut: boolean }) {
     );
   }
 
-  const { at: now, events, energy, voltage, health } = data;
-  const { isOn } = power;
+  const { at: now, ...rest } = data;
   return (
-    <Shell onSignOut={onSignOut} isOn={isOn} updated={updatedAt(now)}
+    <Shell onSignOut={onSignOut} isOn={power.isOn} updated={`Updated ${clock(now)}`}
       status={failing ? "Connection lost · trying again" : `Live · updates every ${CONFIG.refreshMs / 1000} seconds`}>
-      <StaleBanner health={health} />
-      <Overview power={power} />
-      <Trends power={power} />
-      <Hours power={power} />
-      <section id="energy"><Energy energy={energy} tariff={unlocked?.tariff ?? null} now={now} isOn={isOn} /></section>
-      <section id="voltage"><Voltage voltage={voltage} energy={energy} now={now} isOn={isOn} /></section>
-      <section id="spend"><Spend unlocked={unlocked} onChange={changeUnlocked} daily={power.daily} now={now} /></section>
-      <Events events={events} />
+      <StaleBanner health={data.health} />
+      <DashboardContext value={{ ...rest, now, power, unlocked, changeUnlocked }}>{children}</DashboardContext>
     </Shell>
   );
 }
