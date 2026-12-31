@@ -120,15 +120,26 @@ body {
 .live-dot.on { animation: blink 2.2s infinite; }
 @keyframes blink { 0%,100%{opacity:0.6} 50%{opacity:0.15} }
 
-.hero-display {
-  font-family: 'Instrument Serif', serif;
-  font-size: clamp(3rem, 8vw, 5.5rem);
-  line-height: 0.93;
-  letter-spacing: -0.03em;
-  color: var(--text-1);
-  margin-bottom: 16px;
+.bulb { position: relative; width: 112px; margin-bottom: 20px; }
+.bulb svg { position: relative; display: block; width: 100%; height: auto; }
+.bulb::before {
+  content: ""; position: absolute; left: 50%; top: 35%; width: 300px; height: 300px; margin: -150px 0 0 -150px;
+  background: radial-gradient(closest-side, rgba(246,249,95,0.34), rgba(246,249,95,0.1) 55%, transparent);
+  opacity: 0; transition: opacity 0.6s; pointer-events: none;
 }
-.hero-display .ital { font-style: italic; color: var(--accent); }
+.bulb-glass { fill: var(--surface); stroke: var(--text-3); stroke-width: 3; transition: stroke 0.4s; }
+.bulb-light { opacity: 0; transition: opacity 0.4s; }
+.bulb-filament { stroke: var(--text-3); stroke-width: 2.5; transition: stroke 0.4s; }
+.bulb-shine { stroke: var(--text-1); stroke-width: 4; opacity: 0.22; }
+.bulb-base { stroke: var(--text-2); stroke-width: 7; }
+.bulb-tip { stroke: var(--text-3); stroke-width: 6; }
+.bulb.lit::before, .bulb.lit .bulb-light { opacity: 1; animation: bulb-on 0.9s; }
+.bulb.lit .bulb-glass { stroke: var(--accent); }
+.bulb.lit .bulb-filament { stroke: #B08A00; }
+.bulb.lit .bulb-shine { stroke: #FFFFFF; opacity: 0.85; }
+/* Flickers once as it comes on */
+@keyframes bulb-on { 0% { opacity: 0; } 12% { opacity: 0.8; } 22% { opacity: 0.15; } 38% { opacity: 0.9; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
 .hero-sub {
   font-size: 0.88rem;
   font-weight: 500;

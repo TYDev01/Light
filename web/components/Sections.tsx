@@ -3,6 +3,7 @@ import { computeEnergy, liveReading } from "@/lib/energy";
 import type { PowerStats } from "@/lib/power";
 import type { EnergyResponse, HealthResponse, PowerEvent, VoltageResponse } from "@/lib/types";
 import { BarChart, VoltageChart, currentSlot } from "./Chart";
+import { Bulb } from "./Bulb";
 import { Empty, Note, Panel, StatCard, Tile } from "./ui";
 
 export function StaleBanner({ health }: { health: HealthResponse | null }) {
@@ -24,9 +25,7 @@ export function Overview({ power }: { power: PowerStats }) {
   return (
     <>
       <section className="hero" id="overview">
-        <div className="hero-display">
-          {isOn ? "Light is" : "No light"} <span className="ital">{isOn ? "on." : "right now."}</span>
-        </div>
+        <Bulb lit={isOn} />
         <div className="hero-sub">{isOn ? "Power on for" : "No power for"} {duration(sinceMins)}</div>
       </section>
       <div className="stats-grid">
