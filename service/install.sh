@@ -60,6 +60,7 @@ Environment=PYTHONUNBUFFERED=1
 ExecStart="$3" "$root/$4"
 Restart=always
 RestartSec=15
+TimeoutStopSec=10
 
 [Install]
 WantedBy=default.target
